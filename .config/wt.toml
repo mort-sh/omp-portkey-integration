@@ -1,0 +1,32 @@
+# Worktrunk project config - https://worktrunk.dev/config/#project-configuration
+# Hooks: https://worktrunk.dev/hook/. Worktrees live under .claude/worktrees/<branch>
+# (worktree-path in the user config; gitignored here).
+#
+# pre-* hooks block and abort on failure; post-* run in the background (logs: `git-wt config
+# state logs`). `wt merge` runs pre-commit -> pre-merge -> pre-remove -> post-merge.
+# Changing a command re-prompts `git-wt config approvals add`; agents cannot answer that
+# prompt, so edit an existing command only when it has to change.
+# Top-level keys must stay above the first [table], or TOML files them under it.
+
+# Blocking: a new worktree is unusable until node_modules exists (bun links from its cache).
+pre-start = "bun install --frozen-lockfile"
+
+# Gates the squash commit `wt merge` makes. Biome is near-instant.
+pre-commit = "bun run lint"
+
+# Runs after the rebase, before the target branch moves. One [[pre-merge]] block is one step:
+# its keys run concurrently, and a failure aborts the merge. `wt check` runs this same
+# full gate on demand.
+[[pre-merge]]
+check = "bun run check"
+lint = "bun run lint"
+test = "bun run test"
+
+# `wt step copy-ignored` copies every gitignored file by default. None of these should
+# travel: node_modules is per-checkout, the rest is per-checkout state.
+[step.copy-ignored]
+exclude = [".claude/worktrees/", "node_modules/", "dist/"]
+
+[aliases]
+# The whole local gate without touching git state.
+verify = "bun run verify"

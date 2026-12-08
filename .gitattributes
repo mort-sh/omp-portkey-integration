@@ -1,0 +1,4 @@
+# Biome enforces lineEnding=lf. With core.autocrlf=true (the Windows default) git would
+# check files out as CRLF, and every fresh worktree would fail `biome check`.
+* text=auto eol=lf
+*.sh text eol=lf

@@ -1,0 +1,16 @@
+node_modules/
+CLAUDE.local.md
+.claude/settings.local.json
+dist/
+*.log
+.env
+.env.*
+!.env.example
+# git-wt worktrees (path set in the user config [projects."github.com/mort-sh/<repo>"])
+.claude/worktrees/
+# codebase-memory-mcp local caches
+.codebase-memory/
+# local omp/agent state
+.omc/
+.remember/
+.omp/*.lock

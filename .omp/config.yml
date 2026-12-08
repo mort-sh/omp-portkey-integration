@@ -1,0 +1,5 @@
+modelRoles:
+  slow: anthropic/claude-fable-5-2:auto
+  plan: anthropic/claude-fable-5-2:auto
+  task: anthropic/claude-opus-5-5:auto
+  default: anthropic/claude-opus-5-5
