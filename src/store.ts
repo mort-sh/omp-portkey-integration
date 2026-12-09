@@ -55,6 +55,12 @@ abstract class RefreshingCache {
 	readonly #onError: (message: string) => void;
 	readonly #inflight = new Map<string, Promise<void>>();
 	readonly #failedAt = new Map<string, number>();
+	#revision = 0;
+
+	/** Bumped whenever a refresh brings new data (a renewed timestamp is not new data). */
+	get revision(): number {
+		return this.#revision;
+	}
 
 	constructor(options: StoreOptions) {
 		this.fetchImpl = options.fetch ?? fetch;
@@ -84,6 +90,10 @@ abstract class RefreshingCache {
 
 	protected isFresh(entry: CacheEntry<unknown> | undefined): boolean {
 		return entry !== undefined && this.now() - entry.fetchedAt < this.ttlMs;
+	}
+
+	protected changed(): void {
+		this.#revision++;
 	}
 }
 
@@ -140,6 +150,7 @@ export class PricingStore extends RefreshingCache {
 				etag: response.headers.get("etag") ?? undefined,
 				data,
 			});
+			this.changed();
 		});
 	}
 
@@ -203,6 +214,7 @@ export class SlugStore extends RefreshingCache {
 				const probes = this.#load();
 				probes[key] = { fetchedAt: this.now(), data: result };
 				writeJsonAtomic(this.#file, probes);
+				this.changed();
 			}),
 			waitMs,
 		);
