@@ -24,7 +24,9 @@ Portkey AI gateway.
 src/
   extension.ts      # omp entry point (package.json omp.extensions): detection, provider stream hook, warm-up
   detect.ts         # which omp providers are Portkey-routed and hookable (pure)
-  pricer.ts         # per-request Portkey rate card for a model; never waits on the network
+  pricer.ts         # per-request (and per-listing) Portkey rate card for a model; never waits on the network
+  catalog.ts        # Portkey rate cards onto omp's catalog rows, in place, once per pricing generation
+  registry-hook.ts  # wraps ModelRegistry read methods + refreshRuntimeProviders (prototype, once per process)
   pricing.ts        # Portkey pricing JSON → omp ModelCost (pure; cents/token × 1e4 → USD/1M)
   slugs.ts          # gateway slug routing and slug → Portkey pricing provider (pure)
   probe.ts          # GET <gateway>/models probe for a slug's provider type / self-hosting
@@ -43,6 +45,13 @@ Cost flow: omp computes `usage.cost` from `model.cost` inside the provider adapt
 messages, so the extension swaps `model.cost` in a `pi.registerProvider(name, { stream })` hook and delegates to the
 built-in adapter. `message_end` and `assistant_message` cannot change usage. Runtime caches live in
 `~/.omp/agent/portkey-integration/`.
+
+Listing flow: `/model` and `omp models` read `model.cost` from registry rows, which omp rebuilds on every catalog
+refresh and which no extension API can price (`rules` are provider-wide, `discoverModels` is built-in-only,
+`oauth.modifyModels` needs OAuth). `registry-hook.ts` wraps `pi.pi.ModelRegistry.prototype`'s read methods so
+`catalog.ts` prices each rebuild's rows on first read, and `refreshRuntimeProviders` so providers are decided before
+`omp models` renders (it never fires `session_start`). Price changes after rows were read trigger
+`reapplyModelPolicies()` so cached views rebuild.
 
 ## Commands
 

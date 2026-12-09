@@ -8,20 +8,29 @@
  * installs a provider `stream` hook on every Portkey-routed provider. The hook swaps in the
  * model's rate card from Portkey's public pricing database and hands the request to omp's
  * built-in adapter, which then computes and records the right cost itself.
+ *
+ * Listings (`/model`, `omp models`) show the catalog rows' own prices, so the same rate cards
+ * are also written onto those rows as the registry hands them out (`registry-hook.ts`).
  */
+import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Api, Context, Model, ServiceTier, StreamOptions } from "@oh-my-pi/pi-ai";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@oh-my-pi/pi-coding-agent";
+import { CatalogPricer } from "./catalog";
 import { loadSettings } from "./config";
 import { delegateStream } from "./delegate";
 import { decideProvider } from "./detect";
 import { type ModelAuth, PortkeyPricer } from "./pricer";
-import { PricingStore, SlugStore } from "./store";
+import { hookRegistry } from "./registry-hook";
+import { PricingStore, SlugStore, waitAtMost } from "./store";
+import { isRecord } from "./type-guards";
 
 /** Longest a prompt waits for a cold slug probe plus pricing download before it is sent unpriced. */
 const PROMPT_WAIT_MS = 2_500;
 /** Background warm-up budget per model at session start (not awaited by anything). */
 const PREFETCH_WAIT_MS = 20_000;
+/** Longest a runtime provider refresh waits for provider decisions (header resolution, no network). */
+const DECIDE_WAIT_MS = 250;
 
 type ModelRegistry = ExtensionContext["modelRegistry"];
 
@@ -32,14 +41,17 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 	for (const problem of problems) warn(problem);
 
 	const cacheDir = path.join(agentDir, "portkey-integration");
-	const pricer = new PortkeyPricer({
-		settings,
-		pricing: new PricingStore({ dir: cacheDir, onError: warn }),
-		slugs: new SlugStore({ dir: cacheDir, onError: warn }),
-		warn,
+	const pricing = new PricingStore({ dir: cacheDir, onError: warn });
+	const slugs = new SlugStore({ dir: cacheDir, onError: warn });
+	const pricer = new PortkeyPricer({ settings, pricing, slugs, warn });
+	/** omp provider → Portkey-routed and priced; providers still waiting for their models are absent. */
+	const priced = new Map<string, boolean>();
+	/** Providers whose requests go through the stream hook. */
+	const hooked = new Set<string>();
+	const catalog = new CatalogPricer<Model<Api>>({
+		priced: provider => priced.get(provider) === true,
+		costOf: model => pricer.listedCost(model),
 	});
-	/** omp provider → hooked; providers still waiting for their models are absent. */
-	const decided = new Map<string, boolean>();
 
 	const stream = (model: Model<Api>, context: Context, options: StreamOptions) => {
 		// Options arrive mapped for the model's api; the OpenAI ones carry the request's service tier.
@@ -65,32 +77,76 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 		return { apiKey: auth.apiKey, headers: { ...auth.headers, ...headers } };
 	};
 
-	const consider = async (registry: ModelRegistry, provider: string, models: readonly Model<Api>[]) => {
-		if (decided.has(provider) || settings.excludeProviders.includes(provider)) return;
+	/** Decide once whether `provider` is Portkey-routed and priced; a provider without models yet stays undecided. */
+	const decide = async (registry: ModelRegistry, provider: string, models: readonly Model<Api>[]) => {
+		if (priced.has(provider)) return;
+		if (settings.excludeProviders.includes(provider)) {
+			priced.set(provider, false);
+			return;
+		}
 		// Configured headers are not on model objects; resolving them is what the first request
 		// to the provider would do anyway (command-backed values are cached per process).
 		const headers = models.some(model => model.resolveHeaders)
 			? await registry.getProviderHeaders(provider).catch(() => undefined)
 			: undefined;
+		if (priced.has(provider)) return;
 		const decision = decideProvider(provider, models, settings, headers);
-		// A provider whose models have not been discovered yet is decided once they are.
 		if (decision.pending) return;
-		if (!decision.hook) {
-			if (decision.reason) warn(`not pricing provider "${provider}": ${decision.reason}`);
-			decided.set(provider, false);
-			return;
+		if (decision.reason) warn(`not pricing provider "${provider}": ${decision.reason}`);
+		if (decision.hook) {
+			pricer.rememberProviderHeaders(provider, headers);
+			catalog.invalidate();
 		}
-		decided.set(provider, true);
-		pricer.rememberProviderHeaders(provider, headers);
+		priced.set(provider, decision.hook);
+	};
+
+	const consider = async (registry: ModelRegistry, provider: string, models: readonly Model<Api>[]) => {
+		await decide(registry, provider, models);
+		if (priced.get(provider) !== true || hooked.has(provider)) return;
+		hooked.add(provider);
 		pi.registerProvider(provider, { stream });
 	};
 
-	/** One warm-up per distinct gateway slug among the hooked providers' models. */
+	/**
+	 * Decide the configured providers without composing the whole catalog: this runs inside omp's
+	 * runtime provider refresh, which `omp models` awaits right before it renders, and which a
+	 * session awaits before its first frame.
+	 */
+	const decideConfigured = async (registry: ModelRegistry) => {
+		const providers = new Set([
+			...configuredProviders(registry.modelsConfigPath()),
+			...registry.getDiscoverableProviders(),
+			...settings.includeProviders,
+		]);
+		await Promise.all(
+			[...providers].map(provider => decide(registry, provider, registry.getProviderModels(provider))),
+		);
+	};
+
+	/** Rebuild the catalog when prices changed after views read it, so they read priced rows again. */
+	const refreshViews = (registry: ModelRegistry) => {
+		if (!catalog.takeStale()) return;
+		registry
+			.reapplyModelPolicies()
+			.catch(error =>
+				warn(`rebuilding the model catalog failed: ${error instanceof Error ? error.message : String(error)}`),
+			);
+	};
+
+	/** Await `work`; when it brought new pricing data or slug facts, price the catalog rows again. */
+	const repricing = async (registry: ModelRegistry, work: Promise<unknown> | undefined) => {
+		const before = pricing.revision + slugs.revision;
+		await work;
+		if (pricing.revision + slugs.revision !== before) catalog.invalidate();
+		refreshViews(registry);
+	};
+
+	/** One warm-up per distinct gateway slug among the priced providers' models. */
 	const prefetch = async (registry: ModelRegistry, models: readonly Model<Api>[]) => {
 		const seen = new Set<string>();
 		const warmups: Promise<void>[] = [];
 		for (const model of models) {
-			if (decided.get(model.provider) !== true) continue;
+			if (priced.get(model.provider) !== true) continue;
 			const route = pricer.route(model);
 			const key = route ? `${model.baseUrl} ${route.slug}` : undefined;
 			if (!key || seen.has(key)) continue;
@@ -99,6 +155,23 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 		}
 		await Promise.allSettled(warmups);
 	};
+
+	const listingErrors = new Set<string>();
+	const listingError = (error: unknown) => {
+		const message = error instanceof Error ? error.message : String(error);
+		if (listingErrors.has(message)) return;
+		listingErrors.add(message);
+		warn(`pricing model listings failed: ${message}`);
+	};
+	const hook = hookRegistry<ModelRegistry>(pi.pi.ModelRegistry.prototype, {
+		read: result => catalog.apply(result),
+		// Decisions keep running past the wait and price rows once they land.
+		refreshed: registry => waitAtMost(decideConfigured(registry).catch(listingError), DECIDE_WAIT_MS),
+		onError: listingError,
+	});
+	if (hook.missing.length > 0) {
+		warn(`omp's model registry has no ${hook.missing.join(", ")}; model listings may show omp's own prices`);
+	}
 
 	pi.on("session_start", async (_event, ctx) => {
 		const registry = ctx.modelRegistry;
@@ -110,7 +183,7 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 			else byProvider.set(model.provider, [model]);
 		}
 		for (const [provider, providerModels] of byProvider) await consider(registry, provider, providerModels);
-		void prefetch(registry, models);
+		void repricing(registry, prefetch(registry, models));
 	});
 
 	pi.on("before_agent_start", async (_event, ctx) => {
@@ -118,7 +191,22 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 		if (!model) return;
 		const registry = ctx.modelRegistry;
 		await consider(registry, model.provider, registry.getProviderModels(model.provider));
-		if (decided.get(model.provider) === true)
-			await pricer.warm(model, await authFor(registry, model), PROMPT_WAIT_MS);
+		const warm =
+			priced.get(model.provider) === true
+				? authFor(registry, model).then(auth => pricer.warm(model, auth, PROMPT_WAIT_MS))
+				: undefined;
+		await repricing(registry, warm);
 	});
+
+	pi.on("session_shutdown", () => hook.remove());
+}
+
+/** Provider names in omp's models.yml (or models.json); none when it is missing or unreadable. */
+function configuredProviders(file: string): string[] {
+	try {
+		const config: unknown = Bun.YAML.parse(fs.readFileSync(file, "utf8"));
+		return isRecord(config) && isRecord(config.providers) ? Object.keys(config.providers) : [];
+	} catch {
+		return [];
+	}
 }

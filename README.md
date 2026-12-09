@@ -28,6 +28,10 @@ How it works:
 - **Caching.** Pricing files and slug probes are cached in `~/.omp/agent/portkey-integration/` for 24 hours and
   refreshed in the background with conditional requests. A prompt waits at most 2.5 s for a cold download; when
   nothing is available (offline, unknown model, unmapped slug) the model keeps omp's own price.
+- **Listings.** `/model` and `omp models` show the same Portkey price (standard service tier) for every model the
+  extension can price, so those models no longer show as free or `pricingStatus: "unknown"`. Listings only use
+  cached data; when a session's background warm-up brings new prices, the session rebuilds its model catalog so
+  open views pick them up.
 
 ### Settings
 
@@ -51,9 +55,12 @@ Problems with the file are logged to omp's log as `portkey-integration:` warning
 
 - Prices are Portkey's public list prices, not rates negotiated for your account or workspace.
 - Sessions recorded before the extension was installed keep their old (usually $0) costs; omp never reprices them.
-- `/model` and `omp models` still show the configured price (often $0) for Portkey models: only the cost recorded
-  for each request is corrected. Rewriting the model catalog's entries is not done because omp rebuilds them on
-  every catalog refresh.
+- Listings price omp's catalog entries as omp hands them out, by wrapping the read methods of omp's model registry
+  (omp has no extension API for a discovered model's price, and it rebuilds its entries on every catalog refresh).
+  If a future omp renames those methods, the extension logs a warning and listings show omp's own price again;
+  recorded request costs are not affected.
+- `omp models` never downloads prices. Before any session has cached Portkey pricing for a provider (a new
+  machine, or a gateway slug never used), it shows omp's own price for that provider's models.
 - Web search, file search, audio and image units are not priced.
 
 ## Install

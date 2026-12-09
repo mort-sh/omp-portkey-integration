@@ -58,24 +58,40 @@ export class PortkeyPricer {
 
 	/** The Portkey rate card for one request, or undefined to keep the model's own cost. Never waits. */
 	costFor(model: Model<Api>, serviceTier?: ServiceTier): ModelCost | undefined {
+		return this.#cost(model, serviceTier, true);
+	}
+
+	/**
+	 * The standard-tier rate card a model listing shows: cached data only, without warnings or
+	 * background refreshes (listings read every row, often; requests and warm-ups refresh).
+	 */
+	listedCost(model: Model<Api>): ModelCost | undefined {
+		return this.#cost(model, undefined, false);
+	}
+
+	#cost(model: Model<Api>, serviceTier: ServiceTier | undefined, request: boolean): ModelCost | undefined {
 		const route = this.route(model);
 		if (!route) {
-			this.#warnOnce(
-				`route ${model.provider}`,
-				`${model.provider}/${model.id}: no Portkey slug (no @slug/ id prefix or x-portkey-provider header); keeping omp's price`,
-			);
+			if (request) {
+				this.#warnOnce(
+					`route ${model.provider}`,
+					`${model.provider}/${model.id}: no Portkey slug (no @slug/ id prefix or x-portkey-provider header); keeping omp's price`,
+				);
+			}
 			return undefined;
 		}
-		const provider = this.#pricingProvider(model, route);
+		const provider = this.#pricingProvider(model, route, request);
 		if (!provider) return undefined;
 		// Fresh data returns at once; stale or missing data starts a background refresh.
-		void this.#pricing.get(provider, 0);
+		if (request) void this.#pricing.get(provider, 0);
 		const file = this.#pricing.peek(provider);
 		if (!file) {
-			this.#warnOnce(
-				`pricing ${provider}`,
-				`Portkey pricing for "${provider}" is not available yet; ${model.provider}/${model.id} keeps omp's price`,
-			);
+			if (request) {
+				this.#warnOnce(
+					`pricing ${provider}`,
+					`Portkey pricing for "${provider}" is not available yet; ${model.provider}/${model.id} keeps omp's price`,
+				);
+			}
 			return undefined;
 		}
 		let resolved = this.#resolved.get(file);
@@ -86,7 +102,7 @@ export class PortkeyPricer {
 		const key = `${route.modelId}\u0000${executionModeFor(serviceTier) ?? "standard"}`;
 		if (!resolved.has(key)) resolved.set(key, resolvePortkeyCost(file, route.modelId, { serviceTier })?.cost);
 		const cost = resolved.get(key);
-		if (!cost) {
+		if (!cost && request) {
 			this.#warnOnce(
 				`model ${provider}/${route.modelId}`,
 				`no Portkey price for "${route.modelId}" in ${provider}.json; ${model.provider}/${model.id} keeps omp's price`,
