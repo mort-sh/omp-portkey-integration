@@ -22,12 +22,27 @@ Portkey AI gateway.
 
 ```
 src/
-  extension.ts      # omp entry point (package.json omp.extensions)
+  extension.ts      # omp entry point (package.json omp.extensions): detection, provider stream hook, warm-up
+  detect.ts         # which omp providers are Portkey-routed and hookable (pure)
+  pricer.ts         # per-request Portkey rate card for a model; never waits on the network
+  pricing.ts        # Portkey pricing JSON → omp ModelCost (pure; cents/token × 1e4 → USD/1M)
+  slugs.ts          # gateway slug routing and slug → Portkey pricing provider (pure)
+  probe.ts          # GET <gateway>/models probe for a slug's provider type / self-hosting
+  store.ts          # disk caches (pricing files, slug probes): TTL, ETag, background refresh
+  delegate.ts       # hand a request back to omp's built-in adapter for its api
+  config.ts         # ~/.omp/agent/portkey-integration.json settings
+  type-guards.ts    # the one shared isRecord guard
 scripts/
   install.ts        # bun run install-extension
 test/
-  extension.test.ts
+  *.test.ts         # pure logic and caches (no ExtensionAPI wiring tests)
+  fixtures/         # trimmed excerpts of the public Portkey pricing JSON
 ```
+
+Cost flow: omp computes `usage.cost` from `model.cost` inside the provider adapter and never reprices recorded
+messages, so the extension swaps `model.cost` in a `pi.registerProvider(name, { stream })` hook and delegates to the
+built-in adapter. `message_end` and `assistant_message` cannot change usage. Runtime caches live in
+`~/.omp/agent/portkey-integration/`.
 
 ## Commands
 
