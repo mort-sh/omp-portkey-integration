@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="809" height="210" viewBox="0 0 809 210" role="img" aria-label="zsh — acme">
+<rect width="809" height="210" rx="10" fill="#18181e"/>
+<path d="M0 10a10 10 0 0 1 10-10h789a10 10 0 0 1 10 10v24H0z" fill="#121212"/>
+<circle cx="20" cy="17" r="5.5" fill="#ff5f57"/><circle cx="38" cy="17" r="5.5" fill="#febc2e"/><circle cx="56" cy="17" r="5.5" fill="#28c840"/>
+<text x="404.5" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', 'JetBrains Mono', Menlo, Consolas, monospace" font-size="12" fill="#8f97a5">zsh — acme</text>
+<g font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', 'JetBrains Mono', Menlo, Consolas, monospace" font-size="14">
+<text x="18" y="66" textLength="92.4" fill="#8f97a5">~/code/acme</text>
+<text x="118.8" y="66" textLength="8.4" fill="#febc38">$</text>
+<text x="135.6" y="66" textLength="16.8" fill="#d7dae0">jq</text>
+<text x="160.8" y="66" textLength="16.8" fill="#d7dae0">-r</text>
+<text x="186" y="66" textLength="67.2" fill="#d7dae0">.message</text>
+<text x="261.6" y="66" textLength="176.4" fill="#d7dae0">~/.omp/logs/omp.*.log</text>
+<text x="446.4" y="66" textLength="8.4" fill="#d7dae0">|</text>
+<text x="463.2" y="66" textLength="33.6" fill="#d7dae0">grep</text>
+<text x="505.2" y="66" textLength="159.6" fill="#d7dae0">portkey-integration</text>
+<text x="18" y="106" textLength="168" fill="#d7dae0">portkey-integration:</text>
+<text x="194.4" y="106" textLength="58.8" fill="#d7dae0">gateway</text>
+<text x="261.6" y="106" textLength="33.6" fill="#d7dae0">slug</text>
+<text x="303.6" y="106" textLength="84" fill="#d7dae0">@vllm-team</text>
+<text x="396" y="106" textLength="16.8" fill="#d7dae0">is</text>
+<text x="421.2" y="106" textLength="92.4" fill="#d7dae0">self-hosted</text>
+<text x="522" y="106" textLength="33.6" fill="#d7dae0">(its</text>
+<text x="564" y="106" textLength="50.4" fill="#d7dae0">models</text>
+<text x="622.8" y="106" textLength="42" fill="#d7dae0">carry</text>
+<text x="673.2" y="106" textLength="16.8" fill="#d7dae0">no</text>
+<text x="698.4" y="106" textLength="84" fill="#d7dae0">owned_by),</text>
+<text x="18" y="126" textLength="16.8" fill="#d7dae0">so</text>
+<text x="43.2" y="126" textLength="50.4" fill="#d7dae0">public</text>
+<text x="102" y="126" textLength="33.6" fill="#d7dae0">list</text>
+<text x="144" y="126" textLength="50.4" fill="#d7dae0">prices</text>
+<text x="202.8" y="126" textLength="16.8" fill="#d7dae0">do</text>
+<text x="228" y="126" textLength="25.2" fill="#d7dae0">not</text>
+<text x="261.6" y="126" textLength="50.4" fill="#d7dae0">apply;</text>
+<text x="320.4" y="126" textLength="25.2" fill="#d7dae0">set</text>
+<text x="354" y="126" textLength="109.2" fill="#d7dae0">slugProviders</text>
+<text x="471.6" y="126" textLength="16.8" fill="#d7dae0">in</text>
+<text x="496.8" y="126" textLength="201.6" fill="#d7dae0">portkey-integration.json</text>
+<text x="706.8" y="126" textLength="16.8" fill="#d7dae0">to</text>
+<text x="732" y="126" textLength="42" fill="#d7dae0">price</text>
+<text x="782.4" y="126" textLength="8.4" fill="#d7dae0">i</text>
+<text x="18" y="146" textLength="8.4" fill="#d7dae0">t</text>
+<text x="18" y="166" textLength="168" fill="#d7dae0">portkey-integration:</text>
+<text x="194.4" y="166" textLength="16.8" fill="#d7dae0">no</text>
+<text x="219.6" y="166" textLength="58.8" fill="#d7dae0">Portkey</text>
+<text x="286.8" y="166" textLength="42" fill="#d7dae0">price</text>
+<text x="337.2" y="166" textLength="25.2" fill="#d7dae0">for</text>
+<text x="370.8" y="166" textLength="142.8" fill="#d7dae0">&quot;gpt-4.5-preview&quot;</text>
+<text x="522" y="166" textLength="16.8" fill="#d7dae0">in</text>
+<text x="547.2" y="166" textLength="100.8" fill="#d7dae0">openai.json;</text>
+<text x="656.4" y="166" textLength="134.4" fill="#d7dae0">portkey-team/@op</text>
+<text x="18" y="186" textLength="210" fill="#d7dae0">enai-team/gpt-4.5-preview</text>
+<text x="236.4" y="186" textLength="42" fill="#d7dae0">keeps</text>
+<text x="286.8" y="186" textLength="42" fill="#d7dae0">omp's</text>
+<text x="337.2" y="186" textLength="42" fill="#d7dae0">price</text>
+</g>
+<rect x="0.5" y="0.5" width="808" height="209" rx="10" fill="none" stroke="#3d424a"/>
+</svg>
