@@ -88,8 +88,8 @@ refresh and which no extension API can price (`rules` are provider-wide, `discov
 - Releasing: bump `version` in `package.json` and land it on `main`, then run `bun run release-market`. It pins
   mort-market's `omp-portkey-integration` entry (catalog `sha` and `version`, submodule, README row and pictures) to
   origin/main in a temporary clone, runs mort-market's `check-pins.sh` and screenshots, and pushes to its `main`. It
-  is a no-op when the entry already matches and refuses a new commit under a listed version. It is run by hand, not
-  in CI: it pushes with your git credentials and needs omp on `PATH`.
+  is a no-op while origin/main's version is the listed one. It is run by hand, not in CI: it pushes with your git
+  credentials and needs omp on `PATH`.
 
 ## Worktrees (worktrunk)
 
