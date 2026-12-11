@@ -1,6 +1,7 @@
 node_modules/
 CLAUDE.local.md
-.claude/settings.local.json
+.claude/
+.codex/
 dist/
 *.log
 .env
