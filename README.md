@@ -214,11 +214,12 @@ them, it logs which are missing and lists show omp's own price again; recorded c
 bun run verify        # tsc --noEmit, biome check, bun test
 bun run fix           # biome check --write
 bun run screenshots   # regenerate docs/images/*.svg
-bun run release-market  # pin origin/main's version in mort-market (--dry-run to preview)
+bun scripts/release.ts prepare minor  # open the release pull request (patch, minor, major or x.y.z)
 ```
 
-A release is a `version` bump in `package.json` that has landed on `main`; `bun run release-market` then moves this
-extension's [mort-market](https://github.com/mort-sh/mort-market) entry to that commit and version and pushes it.
+Merging the release pull request tags `vX.Y.Z`, publishes the GitHub release, and moves this extension's
+[mort-market](https://github.com/mort-sh/mort-market) entry to that release. [CONTRIBUTING.md](CONTRIBUTING.md) has the
+conventions for commits, pull requests, the changelog and releases.
 
 ```text
 src/
