@@ -47,7 +47,9 @@ docs/images/        # generated README pictures (do not edit by hand)
 
 Cost flow: omp computes `usage.cost` from `model.cost` inside the provider adapter and never reprices recorded
 messages, so the extension swaps `model.cost` in a `pi.registerProvider(name, { stream })` hook and delegates to the
-built-in adapter. `message_end` and `assistant_message` cannot change usage. Runtime caches live in
+built-in adapter. `message_end` and `assistant_message` cannot change usage. `/stats` (`@oh-my-pi/omp-stats`) ingests
+the recorded `usage.cost` from session JSONL into `~/.omp/stats.db` and reprices only $0 rows, from omp's bundled
+catalog, so the stream hook is also the only path to the dashboard. Runtime caches live in
 `~/.omp/agent/portkey-integration/`.
 
 Listing flow: `/model` and `omp models` read `model.cost` from registry rows, which omp rebuilds on every catalog

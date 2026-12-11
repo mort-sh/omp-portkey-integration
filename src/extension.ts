@@ -1,8 +1,8 @@
 /**
  * Portkey Integration — Portkey AI gateway integrations for omp.
  *
- * Cost propagation: omp prices a request from `model.cost` when the provider stream ends and
- * records that cost on the assistant message; the footer, session stats and subagent totals
+ * Cost propagation: omp prices a request from `model.cost` when the provider stream ends and records
+ * that cost on the assistant message; the footer, `/session`, subagent totals and the `/stats` dashboard
  * all sum the recorded value, and nothing reprices it later. Portkey-routed models usually
  * have no price (discovered rows are $0) or the wrong upstream's price, so this extension
  * installs a provider `stream` hook on every Portkey-routed provider. The hook swaps in the

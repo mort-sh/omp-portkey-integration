@@ -14,14 +14,14 @@
 </p>
 
 This extension draws nothing of its own: it corrects the numbers omp already shows. omp prices a request from the
-model's rate card when the reply ends and records that cost on the message; the status bar, `/session` and subagent
-totals add up the recorded values, and nothing reprices them later. Models reached through a Portkey gateway usually
-have no rate card (omp lists them as `free`) or another upstream's, so the extension puts Portkey's public price for
-the model behind each request on omp's rate card before omp records it.
+model's rate card when the reply ends and records that cost on the message; the status bar, `/session`, subagent
+totals and the `/stats` dashboard add up the recorded values, and nothing reprices them later. Models reached
+through a Portkey gateway usually have no rate card (omp lists them as `free`) or another upstream's, so the
+extension puts Portkey's public price for the model behind each request on omp's rate card before omp records it.
 
 | Piece | What it does |
 |---|---|
-| **Recorded cost** | Every request through a Portkey-routed provider is priced at Portkey's rate for the model it reaches, so the status bar, `/session` and subagent totals add up real amounts. |
+| **Recorded cost** | Every request through a Portkey-routed provider is priced at Portkey's rate for the model it reaches, so the status bar, `/session`, subagent totals and the `/stats` dashboard add up real amounts. |
 | **Model lists** | `/model`, `/switch` (Alt+P) and `omp models --json` show the same Portkey price instead of `free`. |
 | **Warnings** | Anything it cannot price is written to omp's log as a `portkey-integration:` line, once per problem per process. |
 
@@ -74,7 +74,8 @@ input tokens and 1,850 output tokens:
 
 Without the extension omp records `$0` and the status bar leaves the cost out. With it, the request is priced at
 Portkey's rate for `gpt-4o` ($2.5 per million input tokens, $1.25 cached, $10 output) and the bar shows `$0.09`.
-`/session` lists the same total under Cost.
+`/session` lists the same total under Cost. The `/stats` dashboard (`omp stats`) reads the cost recorded in each
+session file, so its spend per model, provider and day includes these requests at the same price.
 
 An omp provider counts as Portkey-routed when its resolved headers or a model's headers include an `x-portkey-*`
 header (`x-portkey-provider: @openai-team`, `x-portkey-api-key`), when any model id starts with `@` (`@slug/model`
@@ -177,7 +178,12 @@ a self-hosted slug with `slugProviders` to price it at a public provider's list 
 </p>
 
 **It never reprices what omp already recorded.** Sessions recorded before the extension was installed, or requests
-sent before a slug's price arrived, keep the cost omp recorded (usually `$0`).
+sent before a slug's price arrived, keep the cost omp recorded (usually `$0`). `/stats` shows them at that cost too:
+it reprices a `$0` request only from omp's built-in model list, which knows only omp's own providers.
+
+**`/stats` leaves Portkey-routed models out of its cache savings.** omp works out what cached input would have cost
+without the cache from its built-in model list, not from the recorded cost, so these models show `0.0%` cache
+savings even though their cached tokens are priced at Portkey's cache-read rate.
 
 **Prices are Portkey's public list prices,** not rates negotiated for your account or workspace.
 
