@@ -7,7 +7,8 @@
  * have no price (discovered rows are $0) or the wrong upstream's price, so this extension
  * installs a provider `stream` hook on every Portkey-routed provider. The hook swaps in the
  * model's rate card from Portkey's public pricing database and hands the request to omp's
- * built-in adapter, which then computes and records the right cost itself.
+ * built-in adapter, which then computes and records the right cost itself. A request sent before
+ * the rate card was cached is repriced when its reply ends, if the card has arrived by then.
  *
  * Listings (`/model`, `omp models`) show the catalog rows' own prices, so the same rate cards
  * are also written onto those rows as the registry hands them out (`registry-hook.ts`).
@@ -22,6 +23,7 @@ import { delegateStream } from "./delegate";
 import { decideProvider } from "./detect";
 import { type ModelAuth, PortkeyPricer } from "./pricer";
 import { hookRegistry } from "./registry-hook";
+import { repriceOnDone } from "./reprice";
 import { PricingStore, SlugStore, waitAtMost } from "./store";
 import { isRecord } from "./type-guards";
 
@@ -58,13 +60,14 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 		const { serviceTier } = options as StreamOptions & { serviceTier?: ServiceTier };
 		const cost = pricer.costFor(model, serviceTier);
 		const onResponse = options.onResponse;
-		return delegateStream(cost ? { ...model, cost } : model, context, {
+		const reply = delegateStream(cost ? { ...model, cost } : model, context, {
 			...options,
 			onResponse: (response, responseModel, signal) => {
 				pricer.observe(model, response.headers);
 				return onResponse?.(response, responseModel, signal);
 			},
 		});
+		return repriceOnDone(reply, model, cost, () => pricer.costFor(model, serviceTier));
 	};
 
 	/** The model's complete request headers (omp resolves configured headers lazily) and its key. */

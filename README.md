@@ -87,9 +87,9 @@ rate card and then calls omp's own adapter, so omp computes and records the cost
 Prices need two facts the first request of a slug may not have yet: which Portkey provider the slug is, and that
 provider's pricing file. At session start the extension fetches both in the background, for every slug (up to 20
 seconds each, nothing waits for it). Before each prompt it waits at most 2.5 seconds for the current model's; when
-they have not arrived, that request keeps omp's price and later ones are priced. A request with the `priority` or
-`flex` service tier (or omp's `ultrafast`, Portkey's `fast` mode) uses Portkey's price for that tier when the pricing
-file has one, else the standard price.
+they have not arrived, that request is priced when its reply ends if they have arrived by then, and keeps omp's price
+only if they still have not. A request with the `priority` or `flex` service tier (or omp's `ultrafast`, Portkey's
+`fast` mode) uses Portkey's price for that tier when the pricing file has one, else the standard price.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/mort-sh/branding/refs/heads/main/Icons/icon_med@0.25x.png" alt="" width="24">
@@ -178,8 +178,8 @@ a self-hosted slug with `slugProviders` to price it at a public provider's list 
 </p>
 
 **It never reprices what omp already recorded.** Sessions recorded before the extension was installed, or requests
-sent before a slug's price arrived, keep the cost omp recorded (usually `$0`). `/stats` shows them at that cost too:
-it reprices a `$0` request only from omp's built-in model list, which knows only omp's own providers.
+whose reply ended before a slug's price arrived, keep the cost omp recorded (usually `$0`). `/stats` shows them at that
+cost too: it reprices a `$0` request only from omp's built-in model list, which knows only omp's own providers.
 
 **`/stats` leaves Portkey-routed models out of its cache savings.** omp works out what cached input would have cost
 without the cache from its built-in model list, not from the recorded cost, so these models show `0.0%` cache
