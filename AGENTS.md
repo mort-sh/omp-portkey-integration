@@ -38,6 +38,7 @@ scripts/
   install.ts        # bun run install-extension
   screenshots.ts    # bun run screenshots: README pictures (--check fails when they are stale)
   screenshots-capture.ts  # its child: real omp sessions against a stub gateway in a throwaway home
+  release-market.ts # bun run release-market: pin origin/main's release in the mort-market catalog
   term-svg.ts       # vendored from the make-readme skill: terminal cells to framed SVG
 test/
   *.test.ts         # pure logic and caches (no ExtensionAPI wiring tests)
@@ -71,6 +72,7 @@ refresh and which no extension API can price (`rules` are provider-wide, `discov
 | `bun run verify` | check + lint + test. **"Done" means you ran this and it passed.** |
 | `bun run install-extension` | Register extension in omp user config |
 | `bun run screenshots` | Regenerate `docs/images/*.svg` (`bun scripts/screenshots.ts --check` verifies them) |
+| `bun run release-market` | Publish the release on origin/main to mort-market (`--dry-run` prints the change only) |
 
 ## Conventions
 
@@ -83,6 +85,11 @@ refresh and which no extension API can price (`rules` are provider-wide, `discov
   `~/.omp`, clock or network), so keep fixtures generic: no real gateway slugs, hostnames, workspaces or user names.
 - Commits: one-line Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`) — no body, no
   co-author trailer.
+- Releasing: bump `version` in `package.json` and land it on `main`, then run `bun run release-market`. It pins
+  mort-market's `omp-portkey-integration` entry (catalog `sha` and `version`, submodule, README row and pictures) to
+  origin/main in a temporary clone, runs mort-market's `check-pins.sh` and screenshots, and pushes to its `main`. It
+  is a no-op when the entry already matches and refuses a new commit under a listed version. It is run by hand, not
+  in CI: it pushes with your git credentials and needs omp on `PATH`.
 
 ## Worktrees (worktrunk)
 

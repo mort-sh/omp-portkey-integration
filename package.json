@@ -11,7 +11,8 @@
 		"test": "bun test",
 		"verify": "bun run check && bun run lint && bun run test",
 		"install-extension": "bun scripts/install.ts",
-		"screenshots": "bun scripts/screenshots.ts"
+		"screenshots": "bun scripts/screenshots.ts",
+		"release-market": "bun scripts/release-market.ts"
 	},
 	"engines": {
 		"bun": ">=1.3.7"
