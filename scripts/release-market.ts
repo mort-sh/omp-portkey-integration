@@ -11,9 +11,9 @@
  *   3. updates the README's pinned-commit row and the versions in its picture descriptions,
  *   4. runs mort-market's own gates: scripts/check-pins.sh, then scripts/screenshots.ts (needs omp on PATH),
  *   5. commits and pushes to mort-market's main, as that repository's guidelines ask.
- * It does nothing when the entry already matches, and refuses a new commit under an already-listed version.
+ * It does nothing while origin/main's version is the listed one: commits between releases are not published.
  */
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -61,20 +61,21 @@ async function release(dryRun: boolean, root: string): Promise<void> {
 		fail(`${ENTRY} in ${CATALOG} is not a github source for ${REPO_SLUG}`);
 	}
 
-	if (entry.version === version && source.sha === sha) {
-		console.log(`release-market: mort-market already lists ${ENTRY}@${version} at ${short}; nothing to do`);
+	const listedAt = source.sha?.slice(0, 7);
+	if (entry.version === version) {
+		console.log(
+			source.sha === sha
+				? `release-market: mort-market already lists ${ENTRY}@${version} at ${short}; nothing to do`
+				: `release-market: mort-market lists ${ENTRY}@${version} at ${listedAt} and origin/main (${short}) is ` +
+						"still that version; nothing to release until package.json's version is bumped",
+		);
 		return;
 	}
-	const order = Bun.semver.order(version, entry.version);
-	if (order < 0) fail(`origin/main is at version ${version}, older than the listed ${entry.version}`);
-	if (order === 0) {
-		fail(
-			`origin/main (${short}) is still version ${version}, which mort-market lists at ${source.sha?.slice(0, 7)}; ` +
-				"bump the version in package.json to release (installed copies only update when it changes)",
-		);
+	if (Bun.semver.order(version, entry.version) < 0) {
+		fail(`origin/main is at version ${version}, older than the listed ${entry.version}`);
 	}
 
-	console.log(`release-market: ${ENTRY} ${entry.version} -> ${version}, ${source.sha?.slice(0, 7)} -> ${short}`);
+	console.log(`release-market: ${ENTRY} ${entry.version} -> ${version}, ${listedAt} -> ${short}`);
 	const previous = entry.version;
 	source.sha = sha;
 	entry.version = version;
@@ -112,7 +113,9 @@ async function release(dryRun: boolean, root: string): Promise<void> {
 }
 
 const args = process.argv.slice(2);
-const root = mkdtempSync(join(tmpdir(), "release-market-"));
+// Resolved: identity-scrub's install.sh strips `git rev-parse --show-toplevel` (a real path) from its own `pwd`, so a
+// clone under a symlinked temp directory (macOS /var -> /private/var) would get the wrong core.hooksPath.
+const root = realpathSync(mkdtempSync(join(tmpdir(), "release-market-")));
 try {
 	const unknown = args.filter(a => a !== "--dry-run");
 	if (unknown.length) fail(`unknown argument ${unknown.join(" ")} (usage: bun run release-market [--dry-run])`);
