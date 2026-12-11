@@ -1,0 +1,11 @@
+# Changelog
+
+## Unreleased
+
+## 0.1.0 - 2026-12-11
+
+Initial release.
+
+- Every request through a Portkey-routed provider is priced at Portkey's public rate for the model it reaches, so the status bar, `/session`, subagent totals and the `/stats` dashboard add up real amounts.
+- `/model`, `/switch` and `omp models --json` show the same Portkey prices instead of `free`.
+- Anything it cannot price is written to omp's log as a `portkey-integration:` line, once per problem per process.
