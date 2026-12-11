@@ -1,0 +1,6 @@
+{
+	"name": "omp-portkey-integration",
+	"packageDir": ".",
+	"versionFiles": [],
+	"checks": ["bun run verify"]
+}
