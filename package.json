@@ -1,7 +1,7 @@
 {
 	"type": "module",
 	"name": "@oh-my-pi/portkey-integration",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Portkey AI gateway integrations for omp (model cost propagation first)",
 	"license": "MIT",
 	"scripts": {
