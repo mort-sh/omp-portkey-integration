@@ -40,13 +40,17 @@ scripts/
   screenshots-capture.ts  # its child: real omp sessions against a stub gateway in a throwaway home
   release.ts        # release gate and releases: check | prepare | publish | notes (shared; CONTRIBUTING.md)
   release.test.ts   # its tests (shared)
+  omp-integration.ts # real omp sessions with the installed extension, locally or --docker (shared; CONTRIBUTING.md)
+  omp-integration.test.ts # its tests (shared)
   term-svg.ts       # vendored from the make-readme skill: terminal cells to framed SVG
 test/
   *.test.ts         # pure logic and caches (no ExtensionAPI wiring tests)
   fixtures/         # trimmed excerpts of the public Portkey pricing JSON
 docs/images/        # generated README pictures (do not edit by hand)
 .config/release.json  # release settings: catalog name, package dir, version files, gate checks
-.github/            # CI (gate, Conventional Commits, release), issue and pull request templates (shared)
+.config/omp-integration.json  # what the omp integration checks: a priced request through a Portkey-routed provider
+.github/            # CI (gate, Conventional Commits, release, omp integration + its Dockerfile), issue and pull
+                    # request templates (shared)
 CHANGELOG.md        # `## Unreleased`, then one section per release; the release notes
 ```
 
@@ -77,6 +81,7 @@ refresh and which no extension API can price (`rules` are provider-wide, `discov
 | `bun run install-extension` | Register extension in omp user config |
 | `bun run screenshots` | Regenerate `docs/images/*.svg` (`bun scripts/screenshots.ts --check` verifies them) |
 | `bun scripts/release.ts check` | The release gate CI runs: the checks in `.config/release.json` |
+| `bun scripts/omp-integration.ts [--docker]` | Real omp sessions with the installed extension (`--docker`: newest omp in a container, as CI runs it daily) |
 | `bun scripts/release.ts prepare <patch\|minor\|major\|x.y.z>` | Open the release pull request (`--dry-run` previews); see CONTRIBUTING.md |
 
 ## Conventions
