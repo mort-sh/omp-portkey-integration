@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-12
+
+- Internal release housekeeping: the extension itself is unchanged.
+
 ## 0.1.0 - 2026-12-11
 
 Initial release.
