@@ -1,0 +1,12 @@
+{
+	"$comment": "What bun scripts/omp-integration.ts checks in a real omp session (see that script). The pricing cache is seeded from test/fixtures, as a first download would leave it, so nothing is fetched from Portkey.",
+	"provider": {
+		"headers": { "x-portkey-api-key": "pk-omp-integration" },
+		"models": [{ "id": "@openai-team/gpt-4o", "name": "GPT-4o", "contextWindow": 128000, "maxTokens": 16384 }]
+	},
+	"agentFiles": {
+		"portkey-integration.json": { "slugProviders": { "@openai-team": "openai" } },
+		"portkey-integration/pricing/openai.json": { "fetchedAt": "$now", "data": { "$file": "test/fixtures/openai.json" } }
+	},
+	"steps": [{ "prompt": "Say hello", "cost": 0.0035 }]
+}
