@@ -70,13 +70,16 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 		return repriceOnDone(reply, model, cost, () => pricer.costFor(model, serviceTier));
 	};
 
-	/** The model's complete request headers (omp resolves configured headers lazily) and its key. */
+	/**
+	 * The model's complete request headers (omp resolves configured headers lazily) and its key. A key lookup that
+	 * throws (a failing key command, an OAuth refresh) counts as no key: pricing must never fail the prompt.
+	 */
 	const authFor = async (registry: ModelRegistry, model: Model<Api>): Promise<ModelAuth> => {
 		const [auth, headers] = await Promise.all([
-			registry.getApiKeyAndHeaders(model),
+			registry.getApiKeyAndHeaders(model).catch(() => undefined),
 			registry.resolveModelHeaders(model).catch(() => undefined),
 		]);
-		if (!auth.ok) return { headers };
+		if (!auth?.ok) return { headers };
 		return { apiKey: auth.apiKey, headers: { ...auth.headers, ...headers } };
 	};
 

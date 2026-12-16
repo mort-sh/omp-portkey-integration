@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A Portkey model whose API key cannot be looked up (a failing key command or token refresh) no longer makes the extension's prompt hook fail; the extension carries on as if no key were set.
+
 ## 0.1.1 - 2026-12-12
 
 - Internal release housekeeping: the extension itself is unchanged.
