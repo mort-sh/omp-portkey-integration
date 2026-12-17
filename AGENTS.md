@@ -97,9 +97,9 @@ refresh and which no extension API can price (`rules` are provider-wide, `discov
   extensions: one-line Conventional Commits with no body and no co-author trailer, pull requests with Conventional
   titles, a `## Unreleased` changelog line for every user-visible change.
 - Releasing: `bun scripts/release.ts prepare <patch|minor|major|x.y.z>` opens the release pull request into `main`
-  (changelog, version, gate); merging it makes CI tag `vX.Y.Z`, publish the GitHub release and start mort-market's sync,
+  (changelog, version, gate); merging it makes CI tag `vX.Y.Z`, publish the GitHub release and start mort-mart's sync,
   which pins the release (catalog `sha` and `version`, submodule, README row and pictures; it also runs hourly). Never
-  tag, bump the version or move mort-market's pin by hand.
+  tag, bump the version or move mort-mart's pin by hand.
 
 ## Worktrees (worktrunk)
 
