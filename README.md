@@ -32,11 +32,11 @@ extension puts Portkey's public price for the model behind each request on omp's
 ## Install
 
 Requires [Bun](https://bun.sh) 1.3.7 or newer and omp 19. The extension is listed in the
-[mort-market](https://github.com/mort-sh/mort-market) omp marketplace:
+[mort-mart](https://github.com/mort-sh/mort-mart) omp marketplace:
 
 ```bash
-omp plugin marketplace add mort-sh/mort-market
-omp plugin install omp-portkey-integration@mort-market
+omp plugin marketplace add mort-sh/mort-mart
+omp plugin install omp-portkey-integration@mort-mart
 ```
 
 Or from a checkout:
@@ -218,7 +218,7 @@ bun scripts/release.ts prepare minor  # open the release pull request (patch, mi
 ```
 
 Merging the release pull request tags `vX.Y.Z`, publishes the GitHub release, and moves this extension's
-[mort-market](https://github.com/mort-sh/mort-market) entry to that release. [CONTRIBUTING.md](CONTRIBUTING.md) has the
+[mort-mart](https://github.com/mort-sh/mort-mart) entry to that release. [CONTRIBUTING.md](CONTRIBUTING.md) has the
 conventions for commits, pull requests, the changelog and releases.
 
 ```text
@@ -235,7 +235,7 @@ src/
   delegate.ts       hands a request back to omp's built-in adapter
   config.ts         portkey-integration.json settings
   type-guards.ts    the shared isRecord guard
-scripts/            installer, screenshot generator and mort-market release
+scripts/            installer, screenshot generator and mort-mart release
 test/               pricing, slugs, detection, catalog and cache tests; fixtures/ holds Portkey pricing excerpts
 docs/images/        generated README pictures (do not edit by hand)
 ```
