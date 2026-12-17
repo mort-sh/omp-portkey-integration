@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-17
+
 - The mort-sh catalog is now called mort-mart: install with `omp plugin install omp-portkey-integration@mort-mart` after `omp plugin marketplace add mort-sh/mort-mart`.
 - A Portkey model whose API key cannot be looked up (a failing key command or token refresh) no longer makes the extension's prompt hook fail; the extension carries on as if no key were set.
 
