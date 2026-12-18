@@ -12,7 +12,8 @@ import { headerValue, PORTKEY_PROVIDER_HEADER, type PortkeyRoute, resolvePricing
 import type { PricingStore, SlugStore } from "./store";
 
 export interface PricerOptions {
-	settings: PortkeySettings;
+	/** The settings in force; read on every use, so a change applies to the next request. */
+	settings: () => PortkeySettings;
 	pricing: PricingStore;
 	slugs: SlugStore;
 	/** Called once per distinct problem. */
@@ -26,7 +27,7 @@ export interface ModelAuth {
 }
 
 export class PortkeyPricer {
-	readonly #settings: PortkeySettings;
+	readonly #settings: () => PortkeySettings;
 	readonly #pricing: PricingStore;
 	readonly #slugs: SlugStore;
 	readonly #warn: (message: string) => void;
@@ -119,7 +120,7 @@ export class PortkeyPricer {
 		const deadline = Date.now() + waitMs;
 		const route = routeOf(model.id, { ...model.headers, ...auth.headers }) ?? this.route(model);
 		if (!route) return;
-		if (route.slug.startsWith("@") && !this.#settings.slugProviders[route.slug] && model.baseUrl) {
+		if (route.slug.startsWith("@") && !this.#settings().slugProviders[route.slug] && model.baseUrl) {
 			await this.#slugs.probe(
 				{
 					baseUrl: model.baseUrl,
@@ -144,7 +145,7 @@ export class PortkeyPricer {
 
 	#pricingProvider(model: Model<Api>, route: PortkeyRoute, warn = true): string | undefined {
 		const facts = model.baseUrl ? this.#slugs.facts(model.baseUrl, route.slug) : {};
-		const provider = resolvePricingProvider(route.slug, this.#settings.slugProviders, facts);
+		const provider = resolvePricingProvider(route.slug, this.#settings().slugProviders, facts);
 		if (!provider && warn) {
 			const reason = facts.probed?.selfHosted
 				? "is self-hosted (its models carry no owned_by), so public list prices do not apply"

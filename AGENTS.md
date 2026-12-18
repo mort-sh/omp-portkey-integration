@@ -22,7 +22,8 @@ Portkey AI gateway.
 
 ```
 src/
-  extension.ts      # omp entry point (package.json omp.extensions): detection, provider stream hook, warm-up
+  extension.ts      # omp entry point (package.json omp.extensions): detection, provider stream hook, warm-up, /portkey
+  command.ts        # /portkey: the settings panel's model of the settings file; text report without a TUI
   detect.ts         # which omp providers are Portkey-routed and hookable (pure)
   pricer.ts         # per-request (and per-listing) Portkey rate card for a model; never waits on the network
   catalog.ts        # Portkey rate cards onto omp's catalog rows, in place, once per pricing generation
@@ -32,7 +33,8 @@ src/
   probe.ts          # GET <gateway>/models probe for a slug's provider type / self-hosting
   store.ts          # disk caches (pricing files, slug probes): TTL, ETag, background refresh
   delegate.ts       # hand a request back to omp's built-in adapter for its api
-  config.ts         # ~/.omp/agent/portkey-integration.json settings
+  config.ts         # ~/.omp/agent/portkey-integration.json settings: parse, slug items, atomic save
+  settings-panel.ts # the settings panel (shared byte for byte; CONTRIBUTING.md)
   type-guards.ts    # the one shared isRecord guard
 scripts/
   install.ts        # bun run install-extension
@@ -44,7 +46,7 @@ scripts/
   omp-integration.test.ts # its tests (shared)
   term-svg.ts       # vendored from the make-readme skill: terminal cells to framed SVG
 test/
-  *.test.ts         # pure logic and caches (no ExtensionAPI wiring tests)
+  *.test.ts         # pure logic, caches, settings; command.test.ts drives /portkey's panel in pi-tui's test terminal
   fixtures/         # trimmed excerpts of the public Portkey pricing JSON
 docs/images/        # generated README pictures (do not edit by hand)
 .config/release.json  # release settings: catalog name, package dir, version files, gate checks

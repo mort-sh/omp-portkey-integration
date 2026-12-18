@@ -24,6 +24,7 @@ extension puts Portkey's public price for the model behind each request on omp's
 | **Recorded cost** | Every request through a Portkey-routed provider is priced at Portkey's rate for the model it reaches, so the status bar, `/session`, subagent totals and the `/stats` dashboard add up real amounts. |
 | **Model lists** | `/model`, `/switch` (Alt+P) and `omp models --json` show the same Portkey price instead of `free`. |
 | **Warnings** | Anything it cannot price is written to omp's log as a `portkey-integration:` line, once per problem per process. |
+| **Settings** | `/portkey` opens a settings panel: price or skip providers and map gateway slugs to Portkey providers. Changes apply at once. |
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/mort-sh/branding/refs/heads/main/Icons/icon_med@0.25x.png" alt="" width="24">
@@ -151,7 +152,12 @@ request may take longer than 15 seconds.
 
 ## Settings
 
-The settings file is optional: `~/.omp/agent/portkey-integration.json`.
+The settings file is optional: `~/.omp/agent/portkey-integration.json`. `/portkey` opens a settings panel over it: ↑↓
+pick a setting, Enter opens its list, where the last row adds an item and Enter on an item removes it (after a `y`),
+`r` resets a setting to its default and Esc goes back or closes. `slugProviders` is edited as `@slug=provider` items,
+such as `@self-hosted-team=openai`. Every change is saved to the file at once and applies to the running session as a
+restart would: providers are decided again and model lists are priced again. Where omp has no terminal UI, `/portkey`
+lists the settings and the file instead.
 
 | Key | Values | Default | Meaning |
 |---|---|---|---|
@@ -168,7 +174,9 @@ The settings file is optional: `~/.omp/agent/portkey-integration.json`.
 ```
 
 A malformed field or an unknown key is ignored with a `portkey-integration:` warning in omp's log; a file that is not
-valid JSON is ignored as a whole. Settings are read when omp loads the extension.
+valid JSON is ignored as a whole. A hand-edited file is read when omp loads the extension. The panel saves the file
+tab-indented, changes only the setting you changed (other keys, unknown ones too, stay as written) and leaves a file
+that is not valid JSON alone until you fix it.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/mort-sh/branding/refs/heads/main/Icons/icon_med@0.25x.png" alt="" width="24">
@@ -224,6 +232,7 @@ conventions for commits, pull requests, the changelog and releases.
 ```text
 src/
   extension.ts      omp entry point: provider detection, stream hook, warm-up
+  command.ts        /portkey: the settings panel's model of the settings file
   detect.ts         which omp providers are Portkey-routed and hookable
   pricer.ts         the rate card for one request or one list row, from cached data
   catalog.ts        Portkey rate cards onto omp's model rows, once per pricing change
@@ -233,10 +242,12 @@ src/
   probe.ts          the GET <gateway>/models slug probe
   store.ts          disk caches for pricing files and slug probes
   delegate.ts       hands a request back to omp's built-in adapter
-  config.ts         portkey-integration.json settings
+  config.ts         portkey-integration.json settings: read, check and save
+  settings-panel.ts the settings panel shared by the mort-sh omp extensions
   type-guards.ts    the shared isRecord guard
 scripts/            installer, screenshot generator and mort-mart release
-test/               pricing, slugs, detection, catalog and cache tests; fixtures/ holds Portkey pricing excerpts
+test/               pricing, slugs, detection, catalog, cache, settings and /portkey tests; fixtures/ holds Portkey
+                    pricing excerpts
 docs/images/        generated README pictures (do not edit by hand)
 ```
 

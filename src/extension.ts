@@ -12,13 +12,17 @@
  *
  * Listings (`/model`, `omp models`) show the catalog rows' own prices, so the same rate cards
  * are also written onto those rows as the registry hands them out (`registry-hook.ts`).
+ *
+ * `/portkey` (`command.ts`) changes the settings in a panel; each saved change is applied at once, as a restart would
+ * apply it: every provider is decided again and the catalog is rebuilt.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Api, Context, Model, ServiceTier, StreamOptions } from "@oh-my-pi/pi-ai";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@oh-my-pi/pi-coding-agent";
 import { CatalogPricer } from "./catalog";
-import { loadSettings } from "./config";
+import { COMMAND_DESCRIPTION, COMMAND_NAME, portkeyCommand } from "./command";
+import { type LoadedSettings, loadSettings, type PortkeySettings } from "./config";
 import { delegateStream } from "./delegate";
 import { decideProvider } from "./detect";
 import { type ModelAuth, PortkeyPricer } from "./pricer";
@@ -39,13 +43,16 @@ type ModelRegistry = ExtensionContext["modelRegistry"];
 export default function portkeyIntegration(pi: ExtensionAPI): void {
 	const warn = (message: string) => pi.logger.warn(`portkey-integration: ${message}`);
 	const agentDir = getAgentDir();
-	const { settings, problems } = loadSettings(path.join(agentDir, "portkey-integration.json"));
-	for (const problem of problems) warn(problem);
+	const settingsFile = path.join(agentDir, "portkey-integration.json");
+	const loaded = loadSettings(settingsFile);
+	for (const problem of loaded.problems) warn(problem);
+	/** The settings in force; `/portkey` replaces them when it saves the file. */
+	let settings: PortkeySettings = loaded.settings;
 
 	const cacheDir = path.join(agentDir, "portkey-integration");
 	const pricing = new PricingStore({ dir: cacheDir, onError: warn });
 	const slugs = new SlugStore({ dir: cacheDir, onError: warn });
-	const pricer = new PortkeyPricer({ settings, pricing, slugs, warn });
+	const pricer = new PortkeyPricer({ settings: () => settings, pricing, slugs, warn });
 	/** omp provider → Portkey-routed and priced; providers still waiting for their models are absent. */
 	const priced = new Map<string, boolean>();
 	/** Providers whose requests go through the stream hook. */
@@ -58,7 +65,9 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 	const stream = (model: Model<Api>, context: Context, options: StreamOptions) => {
 		// Options arrive mapped for the model's api; the OpenAI ones carry the request's service tier.
 		const { serviceTier } = options as StreamOptions & { serviceTier?: ServiceTier };
-		const cost = pricer.costFor(model, serviceTier);
+		// A provider no longer priced (excluded since it was hooked) goes to omp's adapter as if it had no hook.
+		const costNow = () => (priced.get(model.provider) === true ? pricer.costFor(model, serviceTier) : undefined);
+		const cost = costNow();
 		const onResponse = options.onResponse;
 		const reply = delegateStream(cost ? { ...model, cost } : model, context, {
 			...options,
@@ -67,7 +76,7 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 				return onResponse?.(response, responseModel, signal);
 			},
 		});
-		return repriceOnDone(reply, model, cost, () => pricer.costFor(model, serviceTier));
+		return repriceOnDone(reply, model, cost, costNow);
 	};
 
 	/**
@@ -83,11 +92,19 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 		return { apiKey: auth.apiKey, headers: { ...auth.headers, ...headers } };
 	};
 
-	/** Decide once whether `provider` is Portkey-routed and priced; a provider without models yet stays undecided. */
-	const decide = async (registry: ModelRegistry, provider: string, models: readonly Model<Api>[]) => {
-		if (priced.has(provider)) return;
+	/**
+	 * Decide once whether `provider` is Portkey-routed and priced, into `decisions`; a provider without models yet stays
+	 * undecided.
+	 */
+	const decide = async (
+		registry: ModelRegistry,
+		provider: string,
+		models: readonly Model<Api>[],
+		decisions = priced,
+	) => {
+		if (decisions.has(provider)) return;
 		if (settings.excludeProviders.includes(provider)) {
-			priced.set(provider, false);
+			decisions.set(provider, false);
 			return;
 		}
 		// Configured headers are not on model objects; resolving them is what the first request
@@ -95,7 +112,7 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 		const headers = models.some(model => model.resolveHeaders)
 			? await registry.getProviderHeaders(provider).catch(() => undefined)
 			: undefined;
-		if (priced.has(provider)) return;
+		if (decisions.has(provider)) return;
 		const decision = decideProvider(provider, models, settings, headers);
 		if (decision.pending) return;
 		if (decision.reason) warn(`not pricing provider "${provider}": ${decision.reason}`);
@@ -103,14 +120,30 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 			pricer.rememberProviderHeaders(provider, headers);
 			catalog.invalidate();
 		}
-		priced.set(provider, decision.hook);
+		decisions.set(provider, decision.hook);
+	};
+
+	/** Send a priced provider's requests through the stream hook (once; a hook is never removed). */
+	const hookIfPriced = (provider: string) => {
+		if (priced.get(provider) !== true || hooked.has(provider)) return;
+		hooked.add(provider);
+		pi.registerProvider(provider, { stream });
 	};
 
 	const consider = async (registry: ModelRegistry, provider: string, models: readonly Model<Api>[]) => {
 		await decide(registry, provider, models);
-		if (priced.get(provider) !== true || hooked.has(provider)) return;
-		hooked.add(provider);
-		pi.registerProvider(provider, { stream });
+		hookIfPriced(provider);
+	};
+
+	/** Every provider with models, grouped as `decide` takes them. */
+	const providersOf = (models: readonly Model<Api>[]): Map<string, Model<Api>[]> => {
+		const byProvider = new Map<string, Model<Api>[]>();
+		for (const model of models) {
+			const list = byProvider.get(model.provider);
+			if (list) list.push(model);
+			else byProvider.set(model.provider, [model]);
+		}
+		return byProvider;
 	};
 
 	/**
@@ -182,14 +215,42 @@ export default function portkeyIntegration(pi: ExtensionAPI): void {
 	pi.on("session_start", async (_event, ctx) => {
 		const registry = ctx.modelRegistry;
 		const models = registry.getAll("all");
-		const byProvider = new Map<string, Model<Api>[]>();
-		for (const model of models) {
-			const list = byProvider.get(model.provider);
-			if (list) list.push(model);
-			else byProvider.set(model.provider, [model]);
-		}
-		for (const [provider, providerModels] of byProvider) await consider(registry, provider, providerModels);
+		for (const [provider, providerModels] of providersOf(models)) await consider(registry, provider, providerModels);
 		void repricing(registry, prefetch(registry, models));
+	});
+
+	/**
+	 * Put the settings `/portkey` saved in force, as a restart would: decide every provider again under them (the old
+	 * decisions stay in force until the new ones are made), hook the newly priced ones, and price the catalog again.
+	 */
+	const applySettings = async (next: LoadedSettings, registry: ModelRegistry) => {
+		for (const problem of next.problems) warn(problem);
+		settings = next.settings;
+		const decisions = new Map<string, boolean>();
+		const models = registry.getAll("all");
+		for (const [provider, providerModels] of providersOf(models)) {
+			await decide(registry, provider, providerModels, decisions);
+		}
+		priced.clear();
+		for (const [provider, hook] of decisions) priced.set(provider, hook);
+		for (const provider of decisions.keys()) hookIfPriced(provider);
+		catalog.invalidate();
+		void repricing(registry, prefetch(registry, models));
+	};
+
+	pi.registerCommand(COMMAND_NAME, {
+		description: COMMAND_DESCRIPTION,
+		handler: portkeyCommand({
+			file: settingsFile,
+			apply: (next, ctx) => applySettings(next, ctx.modelRegistry),
+			report: text =>
+				pi.sendMessage({
+					customType: "portkey-integration",
+					content: text,
+					display: true,
+					excludeFromContext: true,
+				}),
+		}),
 	});
 
 	pi.on("before_agent_start", async (_event, ctx) => {
