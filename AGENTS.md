@@ -82,7 +82,8 @@ refresh and which no extension API can price (`rules` are provider-wide, `discov
 | `bun run verify` | check + lint + test. **"Done" means you ran this and it passed.** |
 | `bun run install-extension` | Register extension in omp user config |
 | `bun run screenshots` | Regenerate `docs/images/*.svg` (`bun scripts/screenshots.ts --check` verifies them) |
-| `bun scripts/release.ts check` | The release gate CI runs: the checks in `.config/release.json` |
+| `bun scripts/release.ts check` | The release gate: the checks in `.config/release.json` |
+| `make ci` | Every CI job on the last commit; `git push` runs most of them first (CONTRIBUTING.md, "Checks") |
 | `bun scripts/omp-integration.ts [--docker]` | Real omp sessions with the installed extension (`--docker`: newest omp in a container, as CI runs it daily) |
 | `bun scripts/release.ts prepare <patch\|minor\|major\|x.y.z>` | Open the release pull request (`--dry-run` previews); see CONTRIBUTING.md |
 
@@ -100,8 +101,17 @@ refresh and which no extension API can price (`rules` are provider-wide, `discov
   titles, a `## Unreleased` changelog line for every user-visible change.
 - Releasing: `bun scripts/release.ts prepare <patch|minor|major|x.y.z>` opens the release pull request into `main`
   (changelog, version, gate); merging it makes CI tag `vX.Y.Z`, publish the GitHub release and start mort-mart's sync,
-  which pins the release (catalog `sha` and `version`, submodule, README row and pictures; it also runs hourly). Never
+  which pins the release (catalog `sha` and `version`, submodule, README row and pictures; it also runs daily). Never
   tag, bump the version or move mort-mart's pin by hand.
+
+## GitHub Actions
+
+GitHub Actions minutes are limited, so GitHub runs the heavy checks only for a release. Yours run on this machine.
+
+- Run `make ci` before you push. The pre-push hook (`make setup` turns it on) runs the checks too; never skip it.
+- Merge with `make ship PR=<number>`, only when asked to. It checks the pull request here first.
+- Never add a workflow that starts on a push, a pull request or a schedule. Add new checks to `make ci`.
+- Start a hosted run only to cut a release.
 
 ## Worktrees (worktrunk)
 
